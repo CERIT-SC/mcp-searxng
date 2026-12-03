@@ -11,6 +11,17 @@ export interface SearXNGWebResult {
   publishedDate?: string;
   thumbnail?: string;
   img_src?: string;
+  abstract?: string;
+  type?: string;
+  doi?: string;
+  license?: string;
+  pmid?: string;
+  pmcid?: string;
+  media_urls?: string[];
+  issn?: string[];
+  txt_url?: string;
+  xml_url?: string;
+  pdf_url?: string;
 }
 
 export interface SearXNGWebInfobox {
@@ -196,6 +207,7 @@ export const WEB_SEARCH_TOOL: Tool = {
     "CRITICAL: The required parameter name is exactly `query` (not `prompt`, `q`, or any other name). " +
     "Calls an external SearXNG instance; availability depends on the `SEARXNG_URL` configuration. " +
     "Use `pageno` to paginate results. " +
+    "For europepmc, pubmed, or pubmed_central, request response_format=\"json\" and result_detail=\"full\" to retain abstracts, identifiers, licenses, and full-text links. " +
     "To read the full text of a result URL, follow up with `web_url_read`.",
   annotations: {
     readOnlyHint: true,
@@ -263,7 +275,7 @@ export const WEB_SEARCH_TOOL: Tool = {
       },
       result_detail: {
         type: "string",
-        description: "Result detail: full preserves SearXNG metadata and search signals; compact returns only title, URL, and content-snippet fields for each result (JSON keys: title, url, content). If omitted, full is used.",
+        description: "Result detail: full preserves SearXNG metadata and search signals; full JSON retains all result fields supplied by SearXNG. Compact returns only title, URL, and content-snippet fields for each result (JSON keys: title, url, content). If omitted, full is used.",
         enum: ["compact", "full"],
       },
     },
@@ -334,7 +346,7 @@ export const INSTANCE_INFO_TOOL: Tool = {
 
 export const LITE_WEB_SEARCH_TOOL: Tool = {
   name: "searxng_web_search",
-  description: "Web search. Returns titles, URLs, snippets.",
+  description: "Web search. Returns titles, URLs, snippets. For europepmc, pubmed, or pubmed_central, explicitly pass response_format=\"json\" and result_detail=\"full\" to retain additional scholarly metadata.",
   inputSchema: {
     type: "object",
     properties: { query: { type: "string", description: "Search query." } },

@@ -9,7 +9,9 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { performWebSearch, formatCachedSearchResult, getSearchTimeoutMs } from '../../src/search.js';
+import type { SearXNGWebResult } from '../../src/types.js';
 import { searchCache } from '../../src/search-cache.js';
 import { clearInstanceInfoCacheForTests } from '../../src/instance-info.js';
 import {
@@ -2553,6 +2555,60 @@ async function runTests() {
 
     fetchMocker.restore();
     envManager.restore();
+  }, results);
+
+  await testFunction('full JSON preserves biomedical metadata and complete abstracts', async () => {
+    searchCache.clear();
+    envManager.set('SEARXNG_URL', 'https://test-searx.example.com');
+    envManager.delete('SEARXNG_MAX_RESULT_CHARS');
+    const abstract = 'Background, methods, results, and conclusions are retained without abbreviation. '.repeat(64);
+    const scholarlyResult = {
+      title: 'A complete biomedical record',
+      content: abstract,
+      abstract,
+      url: 'https://europepmc.org/article/MED/12345678',
+      engines: ['europepmc'],
+      type: 'Research Article',
+      doi: '10.1000/example.123',
+      license: 'CC BY',
+      pmid: '12345678',
+      pmcid: 'PMC1234567',
+      media_urls: [
+        'https://example.com/article/figure-1.jpg',
+        'https://example.com/article/supplement.zip',
+      ],
+      issn: ['1234-5678', '8765-4321'],
+      txt_url: 'https://example.com/article.txt',
+      xml_url: 'https://example.com/article.xml',
+      pdf_url: 'https://example.com/article.pdf',
+    } satisfies SearXNGWebResult;
+    // The mock implements the logging surface used by performWebSearch.
+    const mockServer = createMockServer() as unknown as McpServer;
+    fetchMocker.mock(createMockFetch({
+      json: { query: 'biomedical metadata', number_of_results: 1, results: [scholarlyResult] },
+    }));
+
+    try {
+      const json = await performWebSearch(
+        mockServer,
+        'biomedical metadata',
+        1,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        'json',
+        'full',
+      );
+      assert.deepEqual(JSON.parse(json).results, [scholarlyResult]);
+    } finally {
+      fetchMocker.restore();
+      envManager.restore();
+      searchCache.clear();
+    }
   }, results);
 
   await testFunction('compact result detail returns exact text and JSON shapes without metadata', async () => {

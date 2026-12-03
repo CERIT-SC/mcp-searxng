@@ -58,6 +58,19 @@ usable full metadata and clean empty replicas remain successful. See
 
   Compact suppresses configuration warnings and provenance while retaining engine-failure diagnostics. Full text may add valid optional lines in fixed order: score, engines, category, published date, thumbnail, image source; invalid optional metadata is omitted. Text fields are normalized to single lines. `SEARXNG_MAX_RESULT_CHARS` truncates result content in compact and full text/JSON responses, including full JSON for existing users who already set the variable; compact text normalizes line separators before applying the cap, while JSON caps the original string value.
 
+  For searches using `europepmc`, `pubmed`, or `pubmed_central`, request full JSON so scholarly fields are not projected away:
+
+  ```json
+  {
+    "query": "CRISPR gene therapy",
+    "engines": "europepmc,pubmed,pubmed_central",
+    "response_format": "json",
+    "result_detail": "full"
+  }
+  ```
+
+  Full JSON preserves every result property supplied by SearXNG, including fields such as `abstract`, `type`, `doi`, `license`, `pmid`, `pmcid`, `media_urls`, `issn`, `txt_url`, `xml_url`, and `pdf_url`. Field availability depends on the engine and article; `pubmed_central` must be available on the configured SearXNG instance. Leave `SEARXNG_MAX_RESULT_CHARS` unset to prevent result `content` from being truncated. Text and compact output do not expose these additional scholarly fields.
+
   With `SEARXNG_LITE_TOOLS=true`, the Lite schema stays query-only, but explicitly supplied optional overrides such as `response_format` and `result_detail` are still validated and honored.
 
 ## searxng_search_suggestions
